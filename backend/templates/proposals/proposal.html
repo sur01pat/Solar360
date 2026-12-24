@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Solar360 Proposal</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 22mm 18mm;
+        }
+
+        body {
+            font-family: sans-serif;
+            color: #1f2937;
+            font-size: 10pt;
+            line-height: 1.5;
+        }
+
+        .header {
+            border-bottom: 2px solid #0f766e;
+            padding-bottom: 14px;
+            margin-bottom: 24px;
+        }
+
+        .brand {
+            color: #0f766e;
+            font-size: 22pt;
+            font-weight: bold;
+        }
+
+        .muted {
+            color: #64748b;
+        }
+
+        .section {
+            margin-top: 22px;
+        }
+
+        .section-title {
+            font-size: 12pt;
+            font-weight: bold;
+            color: #0f766e;
+            margin-bottom: 8px;
+        }
+
+        .details {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .details td {
+            padding: 4px 8px 4px 0;
+            vertical-align: top;
+        }
+
+        table.items {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 7.5pt;
+            line-height: 1.3;
+        }
+
+        .items th,
+        .items td {
+            border: 1px solid #dbe2e8;
+            padding: 5px 3px;
+            text-align: left;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
+        }
+
+        .items th {
+            background: #f1f5f9;
+            font-weight: bold;
+        }
+
+        .number {
+            text-align: right !important;
+            white-space: normal;
+        }
+
+        .totals {
+            width: 48%;
+            margin-left: auto;
+            margin-top: 16px;
+            border-collapse: collapse;
+        }
+
+        .totals td {
+            padding: 5px 8px;
+        }
+
+        .grand-total {
+            border-top: 2px solid #0f766e;
+            font-weight: bold;
+            font-size: 12pt;
+        }
+
+        .disclaimer {
+            margin-top: 36px;
+            padding: 12px;
+            border: 1px solid #dbe2e8;
+            background: #f8fafc;
+            font-size: 9pt;
+        }
+
+        .footer {
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #dbe2e8;
+            color: #64748b;
+            font-size: 8pt;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="brand">{{ tenant.name }}</div>
+        <div class="muted">Solar360 Proposal</div>
+    </div>
+
+    <table class="details">
+        <tr>
+            <td><strong>Proposal ID:</strong> {{ proposal.id }}</td>
+            <td><strong>Version:</strong> {{ proposal.version }}</td>
+        </tr>
+        <tr>
+            <td><strong>Issue Date:</strong> {{ proposal.issue_date }}</td>
+            <td><strong>Valid Until:</strong> {{ proposal.validity_date }}</td>
+        </tr>
+        <tr>
+            <td><strong>Customer:</strong> {{ customer.name }}</td>
+            <td><strong>Currency:</strong> {{ proposal.currency }}</td>
+        </tr>
+        <tr>
+            <td colspan="2"><strong>Site Address:</strong> {{ site.address }}</td>
+        </tr>
+    </table>
+
+    <div class="section">
+        <div class="section-title">Proposal Line Items</div>
+
+        <table class="items">
+            <colgroup>
+                <col style="width: 19%">
+                <col style="width: 14%">
+                <col style="width: 7%">
+                <col style="width: 8%">
+                <col style="width: 12%">
+                <col style="width: 12%">
+                <col style="width: 14%">
+                <col style="width: 14%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>Description</th>
+                    <th>Make / Model</th>
+                    <th class="number">Qty</th>
+                    <th>Unit</th>
+                    <th class="number">Unit Price</th>
+                    <th class="number">Discount</th>
+                    <th class="number">Tax</th>
+                    <th class="number">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in line_items %}
+                <tr>
+                    <td>{{ item.description }}</td>
+                    <td>{{ item.make_model or "—" }}</td>
+                    <td class="number">{{ item.quantity }}</td>
+                    <td>{{ item.unit }}</td>
+                    <td class="number">{{ "%.2f"|format(item.unit_price) }}</td>
+                    <td class="number">{{ "%.2f"|format(item.discount_amount) }}</td>
+                    <td class="number">
+                        {{ item.tax_rate_name }} ({{ "%.2f"|format(item.tax_percentage) }}%)
+                    </td>
+                    <td class="number">{{ "%.2f"|format(item.line_total) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <table class="totals">
+            <tr>
+                <td>Subtotal</td>
+                <td class="number">{{ "%.2f"|format(proposal.subtotal) }}</td>
+            </tr>
+            <tr>
+                <td>Discount</td>
+                <td class="number">{{ "%.2f"|format(proposal.discount_total) }}</td>
+            </tr>
+            <tr>
+                <td>Tax</td>
+                <td class="number">{{ "%.2f"|format(proposal.tax_total) }}</td>
+            </tr>
+            <tr class="grand-total">
+                <td>Grand Total ({{ proposal.currency }})</td>
+                <td class="number">{{ "%.2f"|format(proposal.grand_total) }}</td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="disclaimer">
+        This proposal contains indicative estimates only and does not constitute a guarantee of system performance, energy generation, or government subsidy eligibility.
+    </div>
+
+    <div class="footer">
+        Generated by Solar360
+    </div>
+</body>
+</html>

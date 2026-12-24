@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: solar360-postgres
+    environment:
+      POSTGRES_DB: solar360
+      POSTGRES_USER: alembic_admin
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Missing admin password}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Missing app password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alembic_admin -d solar360"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+    container_name: solar360-api
+    env_file:
+      - ./backend/.env
+    environment:
+      ENVIRONMENT: development
+      RUNNING_IN_DOCKER: "true"
+      AWS_DEFAULT_REGION: us-east-1
+      NO_PROXY: 169.254.169.254
+      no_proxy: 169.254.169.254
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: solar360-frontend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL}
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
