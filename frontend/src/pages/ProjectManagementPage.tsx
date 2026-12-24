@@ -185,6 +185,20 @@ export default function ProjectManagementPage() {
     }
   }
 
+  async function updateTask(task: Task, status: string) {
+    if (!project) return
+    setError(null)
+    try {
+      await api.patch(
+        `/api/v1/projects/${project.id}/tasks/${task.id}`,
+        { status },
+      )
+      await loadDetail()
+    } catch (cause) {
+      setError(errorMessage(cause))
+    }
+  }
+
   async function addTask(milestone: Milestone) {
     if (!project) return
     const title = window.prompt("Enter task title")
@@ -302,9 +316,19 @@ export default function ProjectManagementPage() {
                         {milestone.tasks.length === 0 ? (
                           <p className="text-sm text-muted-foreground">No tasks yet.</p>
                         ) : milestone.tasks.map((task) => (
-                          <div key={task.id} className="flex flex-wrap justify-between gap-2 text-sm">
+                          <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
                             <span>{task.title}</span>
-                            <span className="text-muted-foreground">{task.status}</span>
+                            <select
+                              aria-label={`Status for task ${task.title}`}
+                              value={task.status}
+                              onChange={(event) => void updateTask(task, event.target.value)}
+                              className="rounded-md border bg-background px-3 py-2 text-sm"
+                            >
+                              <option>Pending</option>
+                              <option>In Progress</option>
+                              <option>Complete</option>
+                              <option>Blocked</option>
+                            </select>
                           </div>
                         ))}
                         <div className="flex flex-wrap items-center gap-3 pt-2">

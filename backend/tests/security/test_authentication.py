@@ -226,6 +226,7 @@ def test_valid_jwt_returns_user_and_tenant_data(
     }
 
     db_user = SimpleNamespace(
+        id=UUID(user_id),
         cognito_sub=user_id,
         email="test@example.com",
         tenant_id=UUID(tenant_id),
