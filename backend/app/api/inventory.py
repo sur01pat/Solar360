@@ -1,14 +1,22 @@
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.security import require_role
 from app.modules.inventory import inventory_service
+from app.modules.inventory import project_allocation_service
+from app.modules.projects import project_service
 from app.schemas.inventory import (
     MaterialCreate,
+    SupplierCreate,
+    SupplierResponse,
+    SupplierUpdate,
+    SupplierItemCreate,
+    SupplierItemUpdate,
+    SupplierItemResponse,
     MaterialResponse,
     MaterialSerialResponse,
     StockMovementCreate,
@@ -16,6 +24,9 @@ from app.schemas.inventory import (
     StockBalanceResponse,
     WarehouseCreate,
     WarehouseResponse,
+    ProjectStockAllocationCreate,
+    ProjectStockAllocationAction,
+    ProjectStockAllocationResponse,
 )
 
 router = APIRouter(
@@ -191,4 +202,244 @@ async def list_stock_movements(
 ):
     return await inventory_service.list_stock_movements(
         db, UUID(current_user["tenant_id"]), current_user["role"]
+    )
+
+
+# ---------------------------------------------------------------------------
+# Supplier Management
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/suppliers",
+    response_model=list[SupplierResponse],
+)
+async def list_suppliers(
+    current_user: dict[str, Any] = view_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    return await inventory_service.list_suppliers(
+        db,
+        tenant_id,
+        current_user["role"],
+        include_inactive=current_user["role"] == "tenant_admin",
+    )
+
+
+@router.post(
+    "/suppliers",
+    response_model=SupplierResponse,
+    status_code=201,
+)
+async def create_supplier(
+    payload: SupplierCreate,
+    current_user: dict[str, Any] = admin_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    return await inventory_service.create_supplier(
+        db=db,
+        tenant_id=tenant_id,
+        actor_role=current_user["role"],
+        payload=payload.model_dump(),
+    )
+
+
+@router.get(
+    "/suppliers/{supplier_id}",
+    response_model=SupplierResponse,
+)
+async def get_supplier(
+    supplier_id: UUID,
+    current_user: dict[str, Any] = view_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    return await inventory_service.get_supplier(
+        db, tenant_id, current_user["role"], supplier_id
+    )
+
+
+@router.patch(
+    "/suppliers/{supplier_id}",
+    response_model=SupplierResponse,
+)
+async def update_supplier(
+    supplier_id: UUID,
+    payload: SupplierUpdate,
+    current_user: dict[str, Any] = admin_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    return await inventory_service.update_supplier(
+        db=db,
+        tenant_id=tenant_id,
+        actor_role=current_user["role"],
+        supplier_id=supplier_id,
+        payload=payload.model_dump(exclude_unset=True),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Supplier - Material Associations
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/suppliers/{supplier_id}/items",
+    response_model=list[SupplierItemResponse],
+)
+async def list_supplier_items(
+    supplier_id: UUID,
+    current_user: dict[str, Any] = view_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    return await inventory_service.list_supplier_items(
+        db, tenant_id, current_user["role"], supplier_id
+    )
+
+
+@router.post(
+    "/suppliers/{supplier_id}/items",
+    response_model=SupplierItemResponse,
+    status_code=201,
+)
+async def create_supplier_item(
+    supplier_id: UUID,
+    payload: SupplierItemCreate,
+    current_user: dict[str, Any] = admin_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    return await inventory_service.create_supplier_item(
+        db=db,
+        tenant_id=tenant_id,
+        actor_role=current_user["role"],
+        supplier_id=supplier_id,
+        payload=payload.model_dump(),
+    )
+
+
+@router.patch(
+    "/suppliers/{supplier_id}/items/{supplier_item_id}",
+    response_model=SupplierItemResponse,
+)
+async def update_supplier_item(
+    supplier_id: UUID,
+    supplier_item_id: UUID,
+    payload: SupplierItemUpdate,
+    current_user: dict[str, Any] = admin_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    return await inventory_service.update_supplier_item(
+        db=db,
+        tenant_id=tenant_id,
+        actor_role=current_user["role"],
+        supplier_id=supplier_id,
+        supplier_item_id=supplier_item_id,
+        payload=payload.model_dump(exclude_unset=True),
+    )
+
+
+
+# ---------------------------------------------------------------------------
+# Project Stock Allocation API
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/allocations",
+    response_model=list[ProjectStockAllocationResponse],
+)
+async def list_project_stock_allocations(
+    project_id: UUID | None = Query(default=None),
+    current_user: dict[str, Any] = view_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    actor = await project_service.get_actor(db, current_user, tenant_id)
+
+    return await project_allocation_service.list_project_stock_allocations(
+        db=db,
+        tenant_id=tenant_id,
+        actor=actor,
+        project_id=project_id,
+    )
+
+
+@router.post(
+    "/projects/{project_id}/allocations",
+    response_model=ProjectStockAllocationResponse,
+    status_code=201,
+)
+async def create_project_stock_allocation(
+    project_id: UUID,
+    payload: ProjectStockAllocationCreate,
+    current_user: dict[str, Any] = Depends(
+        require_role("tenant_admin", "project_manager")
+    ),
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    actor = await project_service.get_actor(db, current_user, tenant_id)
+
+    return await project_allocation_service.create_project_stock_allocation(
+        db=db,
+        tenant_id=tenant_id,
+        actor=actor,
+        project_id=project_id,
+        material_id=payload.material_id,
+        warehouse_id=payload.warehouse_id,
+        quantity=payload.quantity,
+        serial_ids=payload.serial_ids,
+    )
+
+
+@router.post(
+    "/allocations/{allocation_id}/issue",
+    response_model=ProjectStockAllocationResponse,
+)
+async def issue_project_stock_allocation(
+    allocation_id: UUID,
+    payload: ProjectStockAllocationAction,
+    current_user: dict[str, Any] = Depends(
+        require_role("tenant_admin", "project_manager")
+    ),
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    actor = await project_service.get_actor(db, current_user, tenant_id)
+
+    return await project_allocation_service.issue_project_stock_allocation(
+        db=db,
+        tenant_id=tenant_id,
+        actor=actor,
+        allocation_id=allocation_id,
+        quantity=payload.quantity,
+        serial_ids=payload.serial_ids,
+    )
+
+
+@router.post(
+    "/allocations/{allocation_id}/release",
+    response_model=ProjectStockAllocationResponse,
+)
+async def release_project_stock_allocation(
+    allocation_id: UUID,
+    payload: ProjectStockAllocationAction,
+    current_user: dict[str, Any] = Depends(
+        require_role("tenant_admin", "project_manager")
+    ),
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    actor = await project_service.get_actor(db, current_user, tenant_id)
+
+    return await project_allocation_service.release_project_stock_allocation(
+        db=db,
+        tenant_id=tenant_id,
+        actor=actor,
+        allocation_id=allocation_id,
+        quantity=payload.quantity,
+        serial_ids=payload.serial_ids,
     )

@@ -5,7 +5,8 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.inventory import (
-    Material, MaterialSerial, StockBalance, StockMovement, Warehouse
+    Material, MaterialSerial, StockBalance, StockMovement, Warehouse,
+    Supplier, SupplierItem,
 )
 
 
@@ -478,6 +479,283 @@ async def process_stock_movement(
         )
         await db.refresh(movement)
         return movement
+
+    except Exception:
+        await db.rollback()
+        raise
+
+
+# ---------------------------------------------------------------------------
+# Supplier Management
+# ---------------------------------------------------------------------------
+
+from app.models.inventory import Supplier
+
+
+async def list_suppliers(
+    db: AsyncSession,
+    tenant_id: UUID,
+    actor_role: str,
+    include_inactive: bool = False,
+) -> list[Supplier]:
+    check_role(actor_role, WAREHOUSE_VIEW_ROLES)
+
+    query = select(Supplier).where(Supplier.tenant_id == tenant_id)
+
+    if not include_inactive:
+        query = query.where(Supplier.is_active.is_(True))
+
+    result = await db.execute(query.order_by(Supplier.name))
+    return list(result.scalars().all())
+
+
+async def get_supplier(
+    db: AsyncSession,
+    tenant_id: UUID,
+    actor_role: str,
+    supplier_id: UUID,
+) -> Supplier:
+    check_role(actor_role, WAREHOUSE_VIEW_ROLES)
+
+    result = await db.execute(
+        select(Supplier).where(
+            Supplier.id == supplier_id,
+            Supplier.tenant_id == tenant_id,
+        )
+    )
+    supplier = result.scalar_one_or_none()
+
+    if supplier is None:
+        raise HTTPException(404, "Supplier not found")
+
+    return supplier
+
+
+async def create_supplier(
+    db: AsyncSession,
+    tenant_id: UUID,
+    actor_role: str,
+    payload: dict,
+) -> Supplier:
+    check_role(actor_role, ADMIN_ROLES)
+
+    name = payload["name"].strip()
+    if not name:
+        raise HTTPException(422, "Supplier name cannot be blank")
+
+    existing = await db.execute(
+        select(Supplier).where(
+            Supplier.tenant_id == tenant_id,
+            Supplier.name == name,
+        )
+    )
+
+    if existing.scalar_one_or_none():
+        raise HTTPException(409, "Supplier name already exists")
+
+    supplier = Supplier(
+        tenant_id=tenant_id,
+        **{**payload, "name": name},
+    )
+
+    try:
+        db.add(supplier)
+        await db.commit()
+        await db.execute(
+            text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+            {"tenant_id": str(tenant_id)},
+        )
+        await db.refresh(supplier)
+        return supplier
+    except Exception:
+        await db.rollback()
+        raise
+
+
+async def update_supplier(
+    db: AsyncSession,
+    tenant_id: UUID,
+    actor_role: str,
+    supplier_id: UUID,
+    payload: dict,
+) -> Supplier:
+    check_role(actor_role, ADMIN_ROLES)
+
+    result = await db.execute(
+        select(Supplier).where(
+            Supplier.id == supplier_id,
+            Supplier.tenant_id == tenant_id,
+        )
+    )
+    supplier = result.scalar_one_or_none()
+
+    if supplier is None:
+        raise HTTPException(404, "Supplier not found")
+
+    if "name" in payload:
+        if payload["name"] is None or not payload["name"].strip():
+            raise HTTPException(422, "Supplier name cannot be blank")
+
+        new_name = payload["name"].strip()
+
+        duplicate = await db.execute(
+            select(Supplier).where(
+                Supplier.tenant_id == tenant_id,
+                Supplier.name == new_name,
+                Supplier.id != supplier_id,
+            )
+        )
+
+        if duplicate.scalar_one_or_none():
+            raise HTTPException(409, "Supplier name already exists")
+
+        payload["name"] = new_name
+
+    try:
+        for field, value in payload.items():
+            setattr(supplier, field, value)
+
+        await db.commit()
+        await db.execute(
+            text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+            {"tenant_id": str(tenant_id)},
+        )
+        await db.refresh(supplier)
+        return supplier
+    except Exception:
+        await db.rollback()
+        raise
+
+
+# ---------------------------------------------------------------------------
+# Supplier - Material Associations
+# ---------------------------------------------------------------------------
+
+async def list_supplier_items(
+    db: AsyncSession,
+    tenant_id: UUID,
+    actor_role: str,
+    supplier_id: UUID,
+) -> list[SupplierItem]:
+    check_role(actor_role, WAREHOUSE_VIEW_ROLES)
+
+    supplier_result = await db.execute(
+        select(Supplier).where(
+            Supplier.id == supplier_id,
+            Supplier.tenant_id == tenant_id,
+        )
+    )
+    if supplier_result.scalar_one_or_none() is None:
+        raise HTTPException(404, "Supplier not found")
+
+    result = await db.execute(
+        select(SupplierItem)
+        .where(
+            SupplierItem.tenant_id == tenant_id,
+            SupplierItem.supplier_id == supplier_id,
+        )
+        .order_by(SupplierItem.material_id)
+    )
+    return list(result.scalars().all())
+
+
+async def create_supplier_item(
+    db: AsyncSession,
+    tenant_id: UUID,
+    actor_role: str,
+    supplier_id: UUID,
+    payload: dict,
+) -> SupplierItem:
+    check_role(actor_role, ADMIN_ROLES)
+
+    try:
+        supplier_result = await db.execute(
+            select(Supplier).where(
+                Supplier.id == supplier_id,
+                Supplier.tenant_id == tenant_id,
+                Supplier.is_active.is_(True),
+            )
+        )
+        if supplier_result.scalar_one_or_none() is None:
+            raise HTTPException(404, "Active supplier not found")
+
+        material_id = payload["material_id"]
+        material_result = await db.execute(
+            select(Material).where(
+                Material.id == material_id,
+                Material.tenant_id == tenant_id,
+                Material.is_active.is_(True),
+            )
+        )
+        if material_result.scalar_one_or_none() is None:
+            raise HTTPException(404, "Active material not found")
+
+        existing = await db.execute(
+            select(SupplierItem).where(
+                SupplierItem.tenant_id == tenant_id,
+                SupplierItem.supplier_id == supplier_id,
+                SupplierItem.material_id == material_id,
+            )
+        )
+        if existing.scalar_one_or_none():
+            raise HTTPException(
+                409, "Material is already associated with this supplier"
+            )
+
+        item = SupplierItem(
+            tenant_id=tenant_id,
+            supplier_id=supplier_id,
+            **payload,
+        )
+        db.add(item)
+        await db.commit()
+
+        await db.execute(
+            text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+            {"tenant_id": str(tenant_id)},
+        )
+        await db.refresh(item)
+        return item
+
+    except Exception:
+        await db.rollback()
+        raise
+
+
+async def update_supplier_item(
+    db: AsyncSession,
+    tenant_id: UUID,
+    actor_role: str,
+    supplier_id: UUID,
+    supplier_item_id: UUID,
+    payload: dict,
+) -> SupplierItem:
+    check_role(actor_role, ADMIN_ROLES)
+
+    item_result = await db.execute(
+        select(SupplierItem).where(
+            SupplierItem.id == supplier_item_id,
+            SupplierItem.supplier_id == supplier_id,
+            SupplierItem.tenant_id == tenant_id,
+        )
+    )
+    item = item_result.scalar_one_or_none()
+
+    if item is None:
+        raise HTTPException(404, "Supplier material association not found")
+
+    try:
+        for field, value in payload.items():
+            setattr(item, field, value)
+
+        await db.commit()
+
+        await db.execute(
+            text("SELECT set_config('app.current_tenant_id', :tenant_id, true)"),
+            {"tenant_id": str(tenant_id)},
+        )
+        await db.refresh(item)
+        return item
 
     except Exception:
         await db.rollback()

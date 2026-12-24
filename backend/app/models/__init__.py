@@ -3,6 +3,8 @@ from app.models.customer import Customer
 from app.models.lead import Lead, LeadActivity, LeadReferenceCounter
 from app.models.inventory import (
     Material,
+    ProjectStockAllocation,
+    ProjectStockAllocationSerial,
     MaterialSerial,
     StockBalance,
     StockMovement,
@@ -22,6 +24,8 @@ __all__ = [
     "LeadActivity",
     "LeadReferenceCounter",
     "Material",
+    "ProjectStockAllocation",
+    "ProjectStockAllocationSerial",
     "MaterialSerial",
     "StockBalance",
     "StockMovement",
