@@ -14,6 +14,7 @@ import { NotFoundPage } from "@/pages/errors/NotFoundPage"
 import { ServerErrorPage } from "@/pages/errors/ServerErrorPage"
 import DesignSystemPage from "@/pages/DesignSystemPage"
 import LoginPage from "@/pages/LoginPage"
+import RegisterPage from "@/pages/RegisterPage"
 import TenantManagementPage from "@/pages/TenantManagementPage"
 import TeamManagementPage from "@/pages/TeamManagementPage"
 import LeadManagementPage from "@/pages/LeadManagementPage"
@@ -65,6 +66,7 @@ export default function App() {
           <AppErrorBoundary>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
 
               <Route element={<ProtectedRoute />}>
                 <Route path="/" element={<AppShell />}>
