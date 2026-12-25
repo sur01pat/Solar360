@@ -13,6 +13,7 @@ import { AppShell } from "@/components/layout/AppShell"
 import { NotFoundPage } from "@/pages/errors/NotFoundPage"
 import { ServerErrorPage } from "@/pages/errors/ServerErrorPage"
 import DesignSystemPage from "@/pages/DesignSystemPage"
+import HomePage from "@/pages/HomePage"
 import LoginPage from "@/pages/LoginPage"
 import RegisterPage from "@/pages/RegisterPage"
 import TenantManagementPage from "@/pages/TenantManagementPage"
@@ -65,11 +66,12 @@ export default function App() {
         <BrowserRouter>
           <AppErrorBoundary>
             <Routes>
+              <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
 
               <Route element={<ProtectedRoute />}>
-                <Route path="/" element={<AppShell />}>
+                <Route path="/app" element={<AppShell />}>
                   <Route index element={<DashboardPage />} />
 
                   <Route element={<ProtectedRoute roles={["platform_admin"]} />}>
