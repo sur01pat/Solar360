@@ -5,6 +5,7 @@ import axios from "axios"
 
 import { api } from "@/lib/api"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { CsvExportButton } from "@/components/shared/CsvExportButton"
 import { DataTable } from "@/components/shared/DataTable"
 import { StatusBadge } from "@/components/shared/StatusBadge"
 import { EmptyState } from "@/components/shared/EmptyState"
@@ -494,13 +495,26 @@ export default function LeadManagementPage() {
         title="Lead Management"
         description="Capture, track and manage sales leads through the pipeline."
         actions={
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
+          <div className="flex flex-wrap items-center gap-2">
+            <CsvExportButton
+              resource="leads"
+              params={{
+                search: search || undefined,
+                status: statusFilter || undefined,
+                owner_user_id: ownerFilter || undefined,
+                source: sourceFilter || undefined,
+                date_from: dateFrom || undefined,
+                date_to: dateTo || undefined,
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
             className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
           >
             New Lead
           </button>
+                  </div>
         }
       />
 

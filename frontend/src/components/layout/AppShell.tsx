@@ -1,16 +1,96 @@
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom"
 
 import { useAuth } from "@/contexts/useAuth"
 import { useTenant } from "@/contexts/useTenant"
 import { PageSkeleton } from "@/components/shared/PageSkeleton"
+import { api } from "@/lib/api"
+
+interface SearchResult {
+  type: string
+  id: string
+  title: string
+  description: string
+  url: string
+}
+
+interface SearchResponse {
+  query: string
+  total: number
+  results: SearchResult[]
+}
 
 export function AppShell() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([])
+  const [searchLoading, setSearchLoading] = useState(false)
+  const [searchError, setSearchError] = useState("")
+  const [searchOpen, setSearchOpen] = useState(false)
   const { tenant, loading, error } = useTenant()
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const searchEnabled = [
+    "tenant_admin",
+    "sales",
+    "project_manager",
+    "read_only",
+  ].includes(user?.role ?? "")
+
+  useEffect(() => {
+    const query = searchQuery.trim()
+
+    if (!searchEnabled || query.length < 2) {
+      setSearchResults([])
+      setSearchError("")
+      setSearchLoading(false)
+      return
+    }
+
+    let active = true
+
+    const timer = window.setTimeout(async () => {
+      setSearchLoading(true)
+      setSearchError("")
+
+      try {
+        const response = await api.get<SearchResponse>(
+          "/api/v1/search",
+          { params: { q: query, limit: 8 } },
+        )
+
+        if (active) {
+          setSearchResults(response.data.results)
+        }
+      } catch {
+        if (active) {
+          setSearchResults([])
+          setSearchError("Search is temporarily unavailable.")
+        }
+      } finally {
+        if (active) {
+          setSearchLoading(false)
+        }
+      }
+    }, 300)
+
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [searchQuery, searchEnabled])
+
+  function openSearchResult(result: SearchResult) {
+    const destination =
+      result.type === "material" ? "/inventory" : result.url
+
+    setSearchOpen(false)
+    setSearchQuery("")
+    setSearchResults([])
+    navigate(destination)
+  }
+
 
   async function handleLogout() {
     await logout()
@@ -62,6 +142,11 @@ export function AppShell() {
     ...(["tenant_admin", "project_manager", "read_only", "sales"].includes(user?.role ?? "")
       ? [
           { to: "/inventory", label: "Inventory", shortLabel: "I", end: false },
+        ]
+      : []),
+    ...(["tenant_admin", "design_engineer", "project_manager", "read_only"].includes(user?.role ?? "")
+      ? [
+          { to: "/designs", label: "Design", shortLabel: "D", end: false },
         ]
       : []),
     ...(["tenant_admin", "project_manager", "survey_engineer"].includes(user?.role ?? "")
@@ -118,7 +203,71 @@ export function AppShell() {
         <header className="flex min-h-16 items-center justify-between gap-4 border-b px-6 py-3">
           <span className="font-semibold">Workspace</span>
 
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-4">
+            {searchEnabled && (
+              <div className="relative w-full max-w-md">
+                <label htmlFor="global-search" className="sr-only">
+                  Search Solar360
+                </label>
+                <input
+                  id="global-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => {
+                    setSearchQuery(event.target.value)
+                    setSearchOpen(true)
+                  }}
+                  onFocus={() => setSearchOpen(true)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setSearchOpen(false)
+                    }
+                  }}
+                  placeholder="Search leads, customers, projects, materials..."
+                  className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                  autoComplete="off"
+                />
+
+                {searchOpen && searchQuery.trim().length >= 2 && (
+                  <div className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-lg border bg-card p-2 shadow-lg">
+                    {searchLoading && (
+                      <p className="p-3 text-sm text-muted-foreground">
+                        Searching...
+                      </p>
+                    )}
+
+                    {!searchLoading && searchError && (
+                      <p role="alert" className="p-3 text-sm text-destructive">
+                        {searchError}
+                      </p>
+                    )}
+
+                    {!searchLoading && !searchError && searchResults.length === 0 && (
+                      <p className="p-3 text-sm text-muted-foreground">
+                        No matching records found.
+                      </p>
+                    )}
+
+                    {!searchLoading && searchResults.map((result) => (
+                      <button
+                        key={`${result.type}-${result.id}`}
+                        type="button"
+                        onClick={() => openSearchResult(result)}
+                        className="block w-full rounded-md px-3 py-2 text-left hover:bg-accent"
+                      >
+                        <span className="block text-sm font-medium">
+                          {result.title}
+                        </span>
+                        <span className="mt-1 block text-xs text-muted-foreground">
+                          {result.type} · {result.description}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="text-right">
               <p className="text-sm font-medium">
                 {tenant?.name ?? "Tenant"}

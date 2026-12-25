@@ -10,7 +10,6 @@ import { TenantProvider } from "@/contexts/TenantContext"
 import { AuthProvider } from "@/contexts/AuthContext"
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute"
 import { AppShell } from "@/components/layout/AppShell"
-import { PageHeader } from "@/components/shared/PageHeader"
 import { NotFoundPage } from "@/pages/errors/NotFoundPage"
 import { ServerErrorPage } from "@/pages/errors/ServerErrorPage"
 import DesignSystemPage from "@/pages/DesignSystemPage"
@@ -25,6 +24,8 @@ import SurveyManagementPage from "@/pages/SurveyManagementPage"
 import SurveyDetailPage from "@/pages/SurveyDetailPage"
 import InventoryManagementPage from "@/pages/InventoryManagementPage"
 import ProjectManagementPage from "@/pages/ProjectManagementPage"
+import DesignManagementPage from "@/pages/DesignManagementPage"
+import DashboardPage from "@/pages/DashboardPage"
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -56,15 +57,6 @@ class AppErrorBoundary extends Component<
   }
 }
 
-function WorkspacePage() {
-  return (
-    <PageHeader
-      title="Workspace"
-      description="Your Solar360 workspace."
-    />
-  )
-}
-
 export default function App() {
   return (
     <TenantProvider>
@@ -76,7 +68,7 @@ export default function App() {
 
               <Route element={<ProtectedRoute />}>
                 <Route path="/" element={<AppShell />}>
-                  <Route index element={<WorkspacePage />} />
+                  <Route index element={<DashboardPage />} />
 
                   <Route element={<ProtectedRoute roles={["platform_admin"]} />}>
                     <Route
@@ -108,6 +100,16 @@ export default function App() {
                   >
                     <Route path="projects" element={<ProjectManagementPage />} />
                     <Route path="projects/:projectId" element={<ProjectManagementPage />} />
+                  </Route>
+
+                  <Route
+                    element={
+                      <ProtectedRoute
+                        roles={["tenant_admin", "design_engineer", "project_manager", "read_only"]}
+                      />
+                    }
+                  >
+                    <Route path="designs" element={<DesignManagementPage />} />
                   </Route>
 
                   <Route

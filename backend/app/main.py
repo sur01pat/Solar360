@@ -10,10 +10,14 @@ from fastapi.responses import JSONResponse
 from app.api.admin_tenants import router as admin_tenants_router
 from app.api.auth import router as auth_router
 from app.api.customers import router as customers_router
-from app.api.leads import router as leads_router
+from app.api.dashboard import router as dashboard_router
+from app.api.designs import router as designs_router
+from app.api.exports import router as exports_router
 from app.api.inventory import router as inventory_router
-from app.api.proposals import router as proposals_router
+from app.api.leads import router as leads_router
 from app.api.projects import router as projects_router
+from app.api.proposals import router as proposals_router
+from app.api.search import router as search_router
 from app.api.surveys import router as surveys_router
 from app.api.tax_rates import router as tax_rates_router
 from app.api.users import router as users_router
@@ -42,12 +46,16 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(dashboard_router)
+app.include_router(designs_router)
 app.include_router(leads_router)
 app.include_router(customers_router)
 app.include_router(admin_tenants_router)
 app.include_router(users_router)
 app.include_router(tax_rates_router)
 app.include_router(proposals_router)
+app.include_router(search_router)
+app.include_router(exports_router)
 app.include_router(projects_router)
 app.include_router(surveys_router)
 app.include_router(inventory_router)

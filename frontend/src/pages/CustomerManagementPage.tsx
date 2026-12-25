@@ -4,6 +4,7 @@ import axios from "axios"
 
 import { api } from "@/lib/api"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { CsvExportButton } from "@/components/shared/CsvExportButton"
 import { DataTable } from "@/components/shared/DataTable"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { ErrorBanner } from "@/components/shared/ErrorBanner"
@@ -182,6 +183,7 @@ export default function CustomerManagementPage() {
       <PageHeader
         title="Customers"
         description="Manage customers and their site records."
+      actions={<CsvExportButton resource="customers" />}
       />
 
       {error && <ErrorBanner message={error} />}

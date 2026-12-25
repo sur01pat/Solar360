@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom"
 import { api } from "@/lib/api"
 import { useAuth } from "@/contexts/useAuth"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { CsvExportButton } from "@/components/shared/CsvExportButton"
 import { DataTable } from "@/components/shared/DataTable"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { ErrorBanner } from "@/components/shared/ErrorBanner"
@@ -182,8 +183,10 @@ export default function SurveyManagementPage() {
         title="Site Surveys"
         description="Schedule and manage GPS-based site surveys."
         actions={
-          canSchedule ? (
-            <button
+          <div className="flex flex-wrap items-center gap-2">
+            <CsvExportButton resource="surveys" />
+            {canSchedule ? (
+              <button
               type="button"
               onClick={() => setShowScheduleForm(true)}
               className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
@@ -191,6 +194,8 @@ export default function SurveyManagementPage() {
               Schedule Survey
             </button>
           ) : undefined
+                    }
+          </div>
         }
       />
 

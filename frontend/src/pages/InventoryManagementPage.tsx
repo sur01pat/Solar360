@@ -4,6 +4,7 @@ import axios from "axios"
 import { api } from "@/lib/api"
 import { useAuth } from "@/contexts/useAuth"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { CsvExportButton } from "@/components/shared/CsvExportButton"
 import { DataTable } from "@/components/shared/DataTable"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { ErrorBanner } from "@/components/shared/ErrorBanner"
@@ -1036,8 +1037,10 @@ export default function InventoryManagementPage() {
         title="Material Management"
         description="Manage materials, warehouses, stock levels, serial numbers and goods receipts."
         actions={
-          isAdmin ? (
-            <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <CsvExportButton resource="materials" />
+            {isAdmin ? (
+              <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => {
@@ -1098,7 +1101,8 @@ export default function InventoryManagementPage() {
                 Transfer stock
               </button>
             </div>
-          ) : undefined
+            ) : undefined}
+          </div>
         }
       />
 

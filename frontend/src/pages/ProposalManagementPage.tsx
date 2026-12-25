@@ -6,6 +6,7 @@ import axios from "axios"
 import { api } from "@/lib/api"
 import { useAuth } from "@/contexts/useAuth"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { CsvExportButton } from "@/components/shared/CsvExportButton"
 import { DataTable } from "@/components/shared/DataTable"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { ErrorBanner } from "@/components/shared/ErrorBanner"
@@ -544,6 +545,7 @@ const validateLines = useCallback((): string | null => {
         <PageHeader
           title="Proposals"
           description="View proposal drafts, issued versions and customer decisions."
+        actions={<CsvExportButton resource="proposals" />}
         />
 
         {error && <ErrorBanner message={error} />}

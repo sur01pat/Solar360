@@ -4,6 +4,7 @@ import axios from "axios"
 
 import { api } from "@/lib/api"
 import { PageHeader } from "@/components/shared/PageHeader"
+import { CsvExportButton } from "@/components/shared/CsvExportButton"
 import { DataTable } from "@/components/shared/DataTable"
 import { EmptyState } from "@/components/shared/EmptyState"
 import { ErrorBanner } from "@/components/shared/ErrorBanner"
@@ -418,6 +419,7 @@ export default function ProjectManagementPage() {
       <PageHeader
         title="Projects"
         description="Plan, track and manage solar EPC project delivery."
+      actions={<CsvExportButton resource="projects" />}
       />
       {error && <ErrorBanner message={error} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
