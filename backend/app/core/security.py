@@ -151,6 +151,14 @@ async def get_current_tenant(
     tenant_uuid = UUID(current_user["tenant_id"])
 
     async with AppSessionLocal() as session:
+        await session.execute(
+            text(
+                "SELECT set_config("
+                "'app.current_tenant_id', :tenant_id, true)"
+            ),
+            {"tenant_id": str(tenant_uuid)},
+        )
+
         result = await session.execute(
             select(Tenant).where(Tenant.id == tenant_uuid)
         )
