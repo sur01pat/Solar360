@@ -16,6 +16,7 @@ from app.models.project import Milestone, Project, ProjectTask
 from app.models.site import Site
 from app.models.survey import Survey, SurveyActivity, SurveyPhoto
 from app.models.tenant import Tenant
+from app.models.pending_registration import PendingRegistration
 from app.models.user import User
 
 __all__ = [
@@ -44,6 +45,7 @@ __all__ = [
     "SurveyActivity",
     "SurveyPhoto",
     "Tenant",
+    "PendingRegistration",
     "TenantScopedModel",
     "User",
 ]

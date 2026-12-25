@@ -16,6 +16,7 @@ from app.api.exports import router as exports_router
 from app.api.inventory import router as inventory_router
 from app.api.leads import router as leads_router
 from app.api.projects import router as projects_router
+from app.api.registration import router as registration_router
 from app.api.proposals import router as proposals_router
 from app.api.search import router as search_router
 from app.api.surveys import router as surveys_router
@@ -59,6 +60,7 @@ app.include_router(exports_router)
 app.include_router(projects_router)
 app.include_router(surveys_router)
 app.include_router(inventory_router)
+app.include_router(registration_router)
 
 @app.middleware("http")
 async def request_logging(request: Request, call_next):

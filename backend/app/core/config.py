@@ -20,6 +20,7 @@ class Settings(BaseModel):
     cognito_user_pool_id: str
     cognito_client_id: str
     ses_from_email: EmailStr
+    registration_otp_secret: str
     frontend_base_url: str
     aws_region: str = "us-east-1"
     s3_bucket_name: str = "solar360-assets-688533750486-us-east-1-an"
@@ -46,6 +47,7 @@ class Settings(BaseModel):
             cognito_user_pool_id=os.environ["COGNITO_USER_POOL_ID"],
             cognito_client_id=os.environ["COGNITO_CLIENT_ID"],
             ses_from_email=os.environ["SES_FROM_EMAIL"],
+            registration_otp_secret=os.environ["REGISTRATION_OTP_SECRET"],
             frontend_base_url=os.environ["FRONTEND_BASE_URL"],
             aws_region=os.getenv(
                 "AWS_DEFAULT_REGION",
