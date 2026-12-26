@@ -11,7 +11,7 @@ from botocore.exceptions import BotoCoreError, ClientError
 from sqlalchemy import select
 
 from app.core.config import settings
-from app.core.database import AdminSessionLocal
+from app.core.database import RegistrationSessionLocal
 from app.models.pending_registration import PendingRegistration
 from app.schemas.registration import RegistrationRequest
 
@@ -66,7 +66,7 @@ def _send_otp_email(email: str, otp: str) -> None:
 async def start_registration(data: RegistrationRequest) -> str:
     now = datetime.now(timezone.utc)
 
-    async with AdminSessionLocal() as session:
+    async with RegistrationSessionLocal() as session:
         async with session.begin():
             result = await session.execute(
                 select(PendingRegistration)
@@ -154,7 +154,7 @@ async def verify_registration_email(
     now = datetime.now(timezone.utc)
     outcome = "invalid"
 
-    async with AdminSessionLocal() as session:
+    async with RegistrationSessionLocal() as session:
         async with session.begin():
             registration = await session.get(
                 PendingRegistration,

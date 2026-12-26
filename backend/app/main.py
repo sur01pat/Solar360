@@ -1,4 +1,5 @@
 import json
+import os
 import logging
 import time
 import uuid
@@ -40,7 +41,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://98.81.68.73:5173"],
+    allow_origins=["https://solar360-dev.iblm.in"],
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
@@ -118,6 +119,6 @@ async def health():
     return {
         "status": "ok",
         "version": "0.1.0",
-        "environment": "local",
+        "environment": os.getenv("ENVIRONMENT", "local"),
     }
 

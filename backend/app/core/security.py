@@ -119,6 +119,11 @@ async def get_current_user(
         )
         user = result.scalar_one_or_none()
 
+        tenant_result = await session.execute(
+            select(Tenant.status).where(Tenant.id == tenant_uuid)
+        )
+        tenant_status = tenant_result.scalar_one_or_none()
+
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -129,6 +134,12 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User account is deactivated",
+        )
+
+    if tenant_status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Tenant is unavailable",
         )
 
     request.state.tenant_id = str(user.tenant_id)

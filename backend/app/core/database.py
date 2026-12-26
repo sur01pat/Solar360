@@ -21,6 +21,11 @@ app_engine = create_async_engine(
     pool_pre_ping=True,
 )
 
+registration_engine = create_async_engine(
+    settings.database_url_registration,
+    pool_pre_ping=True,
+)
+
 AdminSessionLocal = async_sessionmaker(
     bind=admin_engine,
     class_=AsyncSession,
@@ -29,6 +34,12 @@ AdminSessionLocal = async_sessionmaker(
 
 AppSessionLocal = async_sessionmaker(
     bind=app_engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+)
+
+RegistrationSessionLocal = async_sessionmaker(
+    bind=registration_engine,
     class_=AsyncSession,
     expire_on_commit=False,
 )

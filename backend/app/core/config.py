@@ -16,6 +16,7 @@ RUNNING_IN_DOCKER = (
 class Settings(BaseModel):
     database_url_admin: str
     database_url_app: str
+    database_url_registration: str
     cognito_region: str
     cognito_user_pool_id: str
     cognito_client_id: str
@@ -30,6 +31,7 @@ class Settings(BaseModel):
         if RUNNING_IN_DOCKER:
             admin_url = os.environ["DATABASE_URL_ADMIN"]
             app_url = os.environ["DATABASE_URL_APP"]
+            registration_url = os.environ["DATABASE_URL_REGISTRATION"]
         else:
             admin_url = os.getenv(
                 "DATABASE_URL_ADMIN_LOCAL",
@@ -39,10 +41,15 @@ class Settings(BaseModel):
                 "DATABASE_URL_APP_LOCAL",
                 os.environ["DATABASE_URL_APP"],
             )
+            registration_url = os.getenv(
+                "DATABASE_URL_REGISTRATION_LOCAL",
+                os.environ["DATABASE_URL_REGISTRATION"],
+            )
 
         return cls(
             database_url_admin=admin_url,
             database_url_app=app_url,
+            database_url_registration=registration_url,
             cognito_region=os.environ["COGNITO_REGION"],
             cognito_user_pool_id=os.environ["COGNITO_USER_POOL_ID"],
             cognito_client_id=os.environ["COGNITO_CLIENT_ID"],
