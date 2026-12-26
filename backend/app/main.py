@@ -41,7 +41,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://solar360-dev.iblm.in"],
+    allow_origins=[
+        "https://solar360-dev.iblm.in",
+        "https://solar360.iblm.in",
+    ],
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],

@@ -1,24 +1,11 @@
-import { createCognitoAuth } from "amazon-cognito-identity-js"
+import { createCognitoAuth, localStorageAdapter } from "amazon-cognito-identity-js"
 
-const memory = new Map<string, string>()
-
-const memoryStorage = {
-  async getItem(key: string): Promise<string | null> {
-    return memory.get(key) ?? null
-  },
-  async setItem(key: string, value: string): Promise<void> {
-    memory.set(key, value)
-  },
-  async removeItem(key: string): Promise<void> {
-    memory.delete(key)
-  },
-}
 
 export const cognitoAuth = createCognitoAuth({
   userPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID,
   clientId: import.meta.env.VITE_COGNITO_CLIENT_ID,
   region: import.meta.env.VITE_COGNITO_REGION,
-  tokenStorage: memoryStorage,
+  tokenStorage: localStorageAdapter,
   tokenRefreshThreshold: 60,
 })
 
