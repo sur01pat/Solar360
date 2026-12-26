@@ -39,23 +39,41 @@ def _send_otp_email(email: str, otp: str) -> None:
         region_name=settings.cognito_region,
     )
 
+    body = (
+        "Hello,\n\n"
+        "Thank you for requesting a Solar360 demo!\n\n"
+        f"Your email verification code is: {otp}\n\n"
+        f"This code expires in {OTP_TTL_MINUTES} minutes. "
+        "Please do not share it with anyone.\n\n"
+        "WHAT HAPPENS AFTER EMAIL VERIFICATION?\n\n"
+        "Once your email is verified, Solar360 will automatically "
+        "create your demo workspace and administrator account.\n\n"
+        "HOW TO SET YOUR PASSWORD FOR THE FIRST TIME:\n\n"
+        "1. Open https://solar360.iblm.in/login\n"
+        "2. Select 'Forgot password?'.\n"
+        "3. Enter the same email address you used to register.\n"
+        "4. Request the password-reset verification code sent to your email.\n"
+        "5. Enter that code and create your own password.\n"
+        "6. Return to the login page and sign in using your email and new password.\n\n"
+        "IMPORTANT: Solar360 does not send an initial password. "
+        "You must create your own password using the Forgot Password option.\n\n"
+        "Your demo workspace includes a 14-day trial.\n\n"
+        "Welcome to Solar360!\n"
+        "Solar360 Team\n\n"
+        "If you did not request a demo, you can ignore this email."
+    )
+
     client.send_email(
         Source=str(settings.ses_from_email),
         Destination={"ToAddresses": [email]},
         Message={
             "Subject": {
-                "Data": "Your Solar360 verification code",
+                "Data": "Verify your email - Solar360 demo registration",
                 "Charset": "UTF-8",
             },
             "Body": {
                 "Text": {
-                    "Data": (
-                        f"Your Solar360 verification code is {otp}.\n\n"
-                        f"This code expires in {OTP_TTL_MINUTES} minutes.\n"
-                        "Do not share this code with anyone.\n\n"
-                        "If you did not request a Solar360 demo, "
-                        "you can ignore this email."
-                    ),
+                    "Data": body,
                     "Charset": "UTF-8",
                 }
             },
