@@ -153,6 +153,18 @@ def _send_invitation_email(
     )
 
 
+async def send_activation_email(
+    email: str,
+    login_url: str,
+) -> None:
+    """Send or resend the Solar360 account activation instructions."""
+    await asyncio.to_thread(
+        _send_invitation_email,
+        email,
+        login_url,
+    )
+
+
 async def invite_cognito_user(
     email: str,
     tenant_id: UUID,

@@ -13,6 +13,14 @@ export const api = axios.create({
 })
 
 api.interceptors.request.use(async (config) => {
+  const isPublicRegistration =
+    config.url?.includes("/api/public/registration") ?? false
+
+  // Public registration and email verification do not require Cognito.
+  if (isPublicRegistration) {
+    return config
+  }
+
   // Preserve an explicitly supplied token, especially the refreshed token.
   if (!config.headers.Authorization) {
     const token = await getIdToken()
@@ -29,6 +37,10 @@ api.interceptors.response.use(
   (response) => response,
   async (error: unknown) => {
     if (!axios.isAxiosError(error) || error.response?.status !== 401) {
+      return Promise.reject(error)
+    }
+
+    if (error.config?.url?.includes("/api/public/registration")) {
       return Promise.reject(error)
     }
 

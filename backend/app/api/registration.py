@@ -3,6 +3,7 @@ import logging
 from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import APIRouter, HTTPException, status
 
+from app.modules.auth.provisioning_service import provision_verified_registration
 from app.modules.auth.registration_service import (
     start_registration,
     verify_registration_email,
@@ -89,4 +90,30 @@ async def verify_email(data: EmailVerificationRequest):
             detail=messages[outcome],
         )
 
-    return EmailVerificationResponse(message=messages[outcome])
+    try:
+        provisioning = await provision_verified_registration(
+            data.registration_id
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+    except Exception:
+        logger.exception(
+            "Demo provisioning failed for registration %s",
+            data.registration_id,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Email verified, but workspace setup could not be completed. "
+                "Please retry email verification shortly."
+            ),
+        ) from None
+
+    return EmailVerificationResponse(
+        message="Email verified. Your demo workspace is ready.",
+        provisioning_status=provisioning["status"],
+        tenant_id=provisioning["tenant_id"],
+    )

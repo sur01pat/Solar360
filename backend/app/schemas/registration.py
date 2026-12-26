@@ -47,3 +47,5 @@ class EmailVerificationRequest(BaseModel):
 
 class EmailVerificationResponse(BaseModel):
     message: str
+    provisioning_status: str
+    tenant_id: UUID
