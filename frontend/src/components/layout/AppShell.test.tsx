@@ -27,9 +27,10 @@ function renderApp() {
   return render(
     <TenantProvider>
       <AuthProvider>
-        <MemoryRouter initialEntries={["/"]}>
+        <MemoryRouter initialEntries={["/app"]}>
           <Routes>
-            <Route path="/" element={<AppShell />}>
+            <Route path="/" element={<div>Public Home page</div>} />
+            <Route path="/app" element={<AppShell />}>
               <Route index element={<div>Workspace content</div>} />
             </Route>
           </Routes>
@@ -63,5 +64,18 @@ describe("AppShell", () => {
       screen.getByRole("button", { name: "Expand sidebar" }),
     ).toBeInTheDocument()
   })
+
+  it("signs out and redirects to the public home page", async () => {
+    renderApp()
+
+    const signOutButton = await screen.findByRole("button", {
+      name: "Sign out",
+    })
+
+    fireEvent.click(signOutButton)
+
+    expect(await screen.findByText("Public Home page")).toBeInTheDocument()
+  })
+
 })
 
