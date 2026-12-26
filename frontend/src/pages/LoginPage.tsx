@@ -33,7 +33,7 @@ export default function LoginPage() {
       }
 
       if (result.isSignedIn) {
-        navigate("/", { replace: true })
+        navigate("/app", { replace: true })
       } else {
         setMessage(
           `Additional sign-in step required: ${result.nextStep?.signInStep ?? "Please contact your administrator."}`,

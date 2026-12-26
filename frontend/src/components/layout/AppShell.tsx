@@ -82,8 +82,11 @@ export function AppShell() {
   }, [searchQuery, searchEnabled])
 
   function openSearchResult(result: SearchResult) {
-    const destination =
+    const rawDestination =
       result.type === "material" ? "/inventory" : result.url
+    const destination = rawDestination.startsWith("/app")
+      ? rawDestination
+      : `/app${rawDestination.startsWith("/") ? "" : "/"}${rawDestination}`
 
     setSearchOpen(false)
     setSearchQuery("")
@@ -117,41 +120,41 @@ export function AppShell() {
   }
 
   const navigationItems = [
-    { to: "/", label: "Workspace", shortLabel: "W", end: true },
+    { to: "/app", label: "Workspace", shortLabel: "W", end: true },
     ...(user?.role === "platform_admin"
-      ? [{ to: "/admin/tenants", label: "Tenant Management", shortLabel: "T", end: false }]
+      ? [{ to: "/app/admin/tenants", label: "Tenant Management", shortLabel: "T", end: false }]
       : []),
     ...(user?.role === "tenant_admin"
       ? [
-          { to: "/admin/team", label: "Team Management", shortLabel: "U", end: false },
-          { to: "/settings", label: "Settings", shortLabel: "S", end: false },
+          { to: "/app/admin/team", label: "Team Management", shortLabel: "U", end: false },
+          { to: "/app/settings", label: "Settings", shortLabel: "S", end: false },
         ]
       : []),
     ...(["tenant_admin", "sales", "read_only"].includes(user?.role ?? "")
       ? [
-          { to: "/leads", label: "Leads", shortLabel: "L", end: false },
-          { to: "/customers", label: "Customers", shortLabel: "C", end: false },
-          { to: "/proposals", label: "Proposals", shortLabel: "P", end: false },
+          { to: "/app/leads", label: "Leads", shortLabel: "L", end: false },
+          { to: "/app/customers", label: "Customers", shortLabel: "C", end: false },
+          { to: "/app/proposals", label: "Proposals", shortLabel: "P", end: false },
         ]
       : []),
     ...(["tenant_admin", "project_manager", "read_only"].includes(user?.role ?? "")
       ? [
-          { to: "/projects", label: "Projects", shortLabel: "J", end: false },
+          { to: "/app/projects", label: "Projects", shortLabel: "J", end: false },
         ]
       : []),
     ...(["tenant_admin", "project_manager", "read_only", "sales"].includes(user?.role ?? "")
       ? [
-          { to: "/inventory", label: "Inventory", shortLabel: "I", end: false },
+          { to: "/app/inventory", label: "Inventory", shortLabel: "I", end: false },
         ]
       : []),
     ...(["tenant_admin", "design_engineer", "project_manager", "read_only"].includes(user?.role ?? "")
       ? [
-          { to: "/designs", label: "Design", shortLabel: "D", end: false },
+          { to: "/app/designs", label: "Design", shortLabel: "D", end: false },
         ]
       : []),
     ...(["tenant_admin", "project_manager", "survey_engineer"].includes(user?.role ?? "")
       ? [
-          { to: "/surveys", label: "Surveys", shortLabel: "V", end: false },
+          { to: "/app/surveys", label: "Surveys", shortLabel: "V", end: false },
         ]
       : []),
   ]
@@ -165,7 +168,7 @@ export function AppShell() {
       >
         <div className="flex h-16 items-center justify-between border-b px-4">
           {!sidebarCollapsed && (
-            <Link to="/" className="text-lg font-bold tracking-tight">
+            <Link to="/app" className="text-lg font-bold tracking-tight">
               Solar360
             </Link>
           )}

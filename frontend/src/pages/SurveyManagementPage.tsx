@@ -169,7 +169,7 @@ export default function SurveyManagementPage() {
     action: (
       <button
         type="button"
-        onClick={() => navigate(`/surveys/${survey.id}`)}
+        onClick={() => navigate(`/app/surveys/${survey.id}`)}
         className="rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted"
       >
         Open Survey

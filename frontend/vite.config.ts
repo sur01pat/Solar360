@@ -25,6 +25,12 @@ export default defineConfig({
   server: {
     allowedHosts: ["solar360-dev.iblm.in"],
     host: "0.0.0.0",
+    proxy: {
+      "/api": {
+        target: "http://api:8000",
+        changeOrigin: true,
+      },
+    },
   },
   resolve: {
     alias: {

@@ -164,7 +164,7 @@ export default function ProjectManagementPage() {
         milestone_template: template || null,
       })
       setFormOpen(false)
-      navigate(`/projects/${response.data.id}`)
+      navigate(`/app/projects/${response.data.id}`)
     } catch (cause) {
       setError(errorMessage(cause))
     } finally {
@@ -220,7 +220,7 @@ export default function ProjectManagementPage() {
     return (
       <div className="space-y-6">
         <div>
-          <Link to="/projects" className="text-sm text-primary hover:underline">
+          <Link to="/app/projects" className="text-sm text-primary hover:underline">
             ← All projects
           </Link>
         </div>
@@ -380,13 +380,13 @@ export default function ProjectManagementPage() {
                 <div className="border-t pt-4">
                   <h3 className="mb-3 text-sm font-semibold">Quick links</h3>
                   <div className="flex flex-col gap-2 text-sm">
-                    <Link to="/customers" className="text-primary hover:underline">
+                    <Link to="/app/customers" className="text-primary hover:underline">
                       Customer management →
                     </Link>
-                    <Link to="/inventory" className="text-primary hover:underline">
+                    <Link to="/app/inventory" className="text-primary hover:underline">
                       Material inventory →
                     </Link>
-                    <Link to="/surveys" className="text-primary hover:underline">
+                    <Link to="/app/surveys" className="text-primary hover:underline">
                       Site surveys →
                     </Link>
                   </div>

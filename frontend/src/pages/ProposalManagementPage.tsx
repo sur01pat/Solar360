@@ -444,7 +444,7 @@ const validateLines = useCallback((): string | null => {
         `/api/v1/proposals/${proposal.id}/revise`,
       )
 
-      navigate(`/proposals/${response.data.id}`)
+      navigate(`/app/proposals/${response.data.id}`)
     } catch (cause) {
       setError(errorMessage(cause))
     } finally {
@@ -524,7 +524,7 @@ const validateLines = useCallback((): string | null => {
       <button
         type="button"
         className="font-medium text-primary hover:underline"
-        onClick={() => navigate(`/proposals/${item.id}`)}
+        onClick={() => navigate(`/app/proposals/${item.id}`)}
       >
         Proposal v{item.version}
       </button>
@@ -916,7 +916,7 @@ const validateLines = useCallback((): string | null => {
                     type="button"
                     onClick={() => {
                       setHistoryOpen(false)
-                      navigate(`/proposals/${item.id}`)
+                      navigate(`/app/proposals/${item.id}`)
                     }}
                     className="block w-full rounded-lg border p-4 text-left hover:bg-accent"
                   >

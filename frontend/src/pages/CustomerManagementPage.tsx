@@ -376,7 +376,7 @@ export default function CustomerManagementPage() {
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      navigate("/proposals/new", {
+                                      navigate("/app/proposals/new", {
                                         state: {
                                           customerId: selectedCustomer.id,
                                           siteId: site.id,

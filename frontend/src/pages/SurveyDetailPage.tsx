@@ -355,7 +355,7 @@ export default function SurveyDetailPage() {
       <div className="space-y-4">
         <button
           type="button"
-          onClick={() => navigate("/surveys")}
+          onClick={() => navigate("/app/surveys")}
           className="text-sm underline"
         >
           Back to surveys
@@ -383,7 +383,7 @@ export default function SurveyDetailPage() {
 
       <button
         type="button"
-        onClick={() => navigate("/surveys")}
+        onClick={() => navigate("/app/surveys")}
         className="text-sm text-muted-foreground underline"
       >
         Back to surveys
