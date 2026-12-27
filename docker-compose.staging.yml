@@ -1,0 +1,39 @@
+services:
+  staging-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: solar360-staging-api
+    env_file:
+      - ./backend/.env.staging
+    environment:
+      RUNNING_IN_DOCKER: "true"
+      ENVIRONMENT: staging
+    ports:
+      - "127.0.0.1:8001:8000"
+    restart: unless-stopped
+    networks:
+      - staging-network
+
+  staging-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: solar360-staging-frontend
+    environment:
+      VITE_API_BASE_URL: http://localhost:8001
+      VITE_COGNITO_REGION: us-east-1
+      VITE_COGNITO_USER_POOL_ID: us-east-1_JnOpjMbPv
+      VITE_COGNITO_CLIENT_ID: 39jdknmi74fej29m9uhhn22nio
+    ports:
+      - "127.0.0.1:5174:5173"
+    depends_on:
+      - staging-api
+    restart: unless-stopped
+    networks:
+      - staging-network
+
+networks:
+  staging-network:
+    external: true
+    name: solar360_default

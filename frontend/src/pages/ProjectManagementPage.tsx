@@ -52,6 +52,19 @@ interface ProjectDetail extends Project {
   milestones: Milestone[]
 }
 
+interface EquipmentAsset {
+  id: string
+  project_id: string
+  serial_number: string
+  installation_date: string | null
+  warranty_start_date: string | null
+  warranty_end_date: string | null
+  status: string
+  notes: string | null
+  created_at: string
+  updated_at: string
+}
+
 interface Customer {
   id: string
   name: string
@@ -76,6 +89,12 @@ export default function ProjectManagementPage() {
   const { projectId } = useParams()
   const [projects, setProjects] = useState<Project[]>([])
   const [project, setProject] = useState<ProjectDetail | null>(null)
+  const [assets, setAssets] = useState<EquipmentAsset[]>([])
+  const [assetsLoading, setAssetsLoading] = useState(false)
+  const [assetModalOpen, setAssetModalOpen] = useState(false)
+  const [activeProjectTab, setActiveProjectTab] = useState<"overview" | "assets" | "milestones">("overview")
+  const [assetBulkText, setAssetBulkText] = useState("")
+  const [assetsSaving, setAssetsSaving] = useState(false)
   const [customers, setCustomers] = useState<Customer[]>([])
   const [templates, setTemplates] = useState<Record<string, unknown>>({})
   const [search, setSearch] = useState("")
@@ -120,13 +139,30 @@ export default function ProjectManagementPage() {
     }
   }, [projectId])
 
+  const loadAssets = useCallback(async () => {
+    if (!projectId) return
+    setAssetsLoading(true)
+    try {
+      const response = await api.get<EquipmentAsset[]>(
+        `/api/v1/projects/${projectId}/assets`,
+      )
+      setAssets(response.data)
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setAssetsLoading(false)
+    }
+  }, [projectId])
+
   useEffect(() => {
     if (projectId) {
       void loadDetail()
+      void loadAssets()
     } else {
       void loadProjects()
+      setAssets([])
     }
-  }, [projectId, loadDetail, loadProjects])
+  }, [projectId, loadDetail, loadAssets, loadProjects])
 
   useEffect(() => {
     if (!formOpen) return
@@ -169,6 +205,49 @@ export default function ProjectManagementPage() {
       setError(errorMessage(cause))
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function submitBulkAssets(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!projectId || !assetBulkText.trim()) return
+
+    const assetsPayload = assetBulkText
+      .split(/\\r?\\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [serial_number, installation_date, warranty_start_date,
+          warranty_end_date, notes] = line.split("\\t").map((value) => value.trim())
+
+        return {
+          serial_number,
+          installation_date: installation_date || null,
+          warranty_start_date: warranty_start_date || null,
+          warranty_end_date: warranty_end_date || null,
+          notes: notes || null,
+        }
+      })
+
+    if (assetsPayload.some((asset) => !asset.serial_number)) {
+      setError("Every row must include a serial number.")
+      return
+    }
+
+    setAssetsSaving(true)
+    setError(null)
+    try {
+      await api.post(
+        `/api/v1/projects/${projectId}/assets/bulk`,
+        { assets: assetsPayload },
+      )
+      setAssetModalOpen(false)
+      setAssetBulkText("")
+      await loadAssets()
+    } catch (cause) {
+      setError(errorMessage(cause))
+    } finally {
+      setAssetsSaving(false)
     }
   }
 
@@ -233,8 +312,32 @@ export default function ProjectManagementPage() {
               title={project.name}
               description={`${project.project_number} · ${project.status}`}
             />
+            <div className="flex flex-wrap gap-2 border-b" role="tablist" aria-label="Project sections">
+              {([
+                ["overview", "Overview"],
+                ["assets", "Asset Register"],
+                ["milestones", "Milestones"],
+              ] as const).map(([tab, label]) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeProjectTab === tab}
+                  onClick={() => setActiveProjectTab(tab)}
+                  className={`border-b-2 px-4 py-3 text-sm font-medium ${
+                    activeProjectTab === tab
+                      ? "border-primary text-primary"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
             <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
               <section className="min-w-0 space-y-6">
+{activeProjectTab === "overview" && (
                 <div className="rounded-lg border p-5">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="font-semibold">Project progress</h2>
@@ -249,7 +352,93 @@ export default function ProjectManagementPage() {
                     />
                   </div>
                 </div>
+                )}
 
+{activeProjectTab === "assets" && (
+                <section className="space-y-4 rounded-lg border p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-semibold">Asset Register</h2>
+                      <p className="text-sm text-muted-foreground">
+                        {assets.length} registered equipment assets
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAssetModalOpen(true)}
+                      className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                    >
+                      + Bulk register assets
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-4 text-xs">
+                    <span className="text-green-700">● Warranty valid</span>
+                    <span className="text-amber-600">● Expires within 30 days</span>
+                    <span className="text-destructive">● Warranty expired</span>
+                  </div>
+
+                  {assetsLoading ? (
+                    <p className="text-sm text-muted-foreground">Loading assets...</p>
+                  ) : assets.length === 0 ? (
+                    <EmptyState
+                      title="No equipment registered"
+                      description="Register installed equipment using serial numbers and warranty dates."
+                    />
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="bg-muted/50">
+                          <tr>
+                            <th className="px-3 py-3 font-medium">Serial number</th>
+                            <th className="px-3 py-3 font-medium">Installation</th>
+                            <th className="px-3 py-3 font-medium">Warranty start</th>
+                            <th className="px-3 py-3 font-medium">Warranty end</th>
+                            <th className="px-3 py-3 font-medium">Warranty status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {assets.map((asset) => {
+                            const today = new Date().toISOString().slice(0, 10)
+                            const expiryLimit = new Date()
+                            expiryLimit.setDate(expiryLimit.getDate() + 30)
+                            const expiryLimitDate = expiryLimit.toISOString().slice(0, 10)
+                            const warrantyStatus = !asset.warranty_end_date
+                              ? "No warranty date"
+                              : asset.warranty_end_date < today
+                                ? "Expired"
+                                : asset.warranty_end_date <= expiryLimitDate
+                                  ? "Expiring soon"
+                                  : "Valid"
+                            const warrantyClass = warrantyStatus === "Expired"
+                              ? "text-destructive"
+                              : warrantyStatus === "Expiring soon"
+                                ? "text-amber-600"
+                                : warrantyStatus === "Valid"
+                                  ? "text-green-700"
+                                  : "text-muted-foreground"
+
+                            return (
+                              <tr key={asset.id} className="border-t">
+                                <td className="px-3 py-3 font-medium">{asset.serial_number}</td>
+                                <td className="px-3 py-3">{dateLabel(asset.installation_date)}</td>
+                                <td className="px-3 py-3">{dateLabel(asset.warranty_start_date)}</td>
+                                <td className="px-3 py-3">{dateLabel(asset.warranty_end_date)}</td>
+                                <td className={`px-3 py-3 font-medium ${warrantyClass}`}>
+                                  {warrantyStatus}
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+                )}
+
+{activeProjectTab === "milestones" && (
+                  <>
                 <section className="rounded-lg border p-5">
                   <h2 className="mb-5 font-semibold">Milestone timeline</h2>
                   {project.milestones.length === 0 ? (
@@ -355,6 +544,8 @@ export default function ProjectManagementPage() {
                     </details>
                   ))}
                 </section>
+                  </>
+                )}
               </section>
 
               <aside className="h-fit space-y-5 rounded-lg border p-5">
@@ -393,6 +584,63 @@ export default function ProjectManagementPage() {
                 </div>
               </aside>
             </div>
+
+            {assetModalOpen && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                <section
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="asset-modal-title"
+                  className="w-full max-w-2xl rounded-lg bg-background p-6 shadow-xl"
+                >
+                  <div className="mb-4 flex items-center justify-between gap-3">
+                    <h2 id="asset-modal-title" className="text-lg font-semibold">
+                      Bulk register equipment
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() => setAssetModalOpen(false)}
+                      className="rounded-md border px-3 py-2 text-sm"
+                    >
+                      Close
+                    </button>
+                  </div>
+
+                  <p className="mb-3 text-sm text-muted-foreground">
+                    Paste tab-separated rows from a spreadsheet. Use this column order:
+                    Serial number, Installation date, Warranty start date, Warranty end date, Notes.
+                    Dates must use YYYY-MM-DD format. The first column is required.
+                  </p>
+
+                  <form onSubmit={submitBulkAssets} className="space-y-4">
+                    <textarea
+                      required
+                      rows={10}
+                      value={assetBulkText}
+                      onChange={(event) => setAssetBulkText(event.target.value)}
+                      placeholder={"SN-001\t2026-01-10\t2026-01-10\t2031-01-10\tInverter"}
+                      className="w-full rounded-md border bg-background p-3 font-mono text-sm"
+                    />
+                    <div className="flex justify-end gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setAssetModalOpen(false)}
+                        className="rounded-md border px-4 py-2 text-sm"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={assetsSaving || !assetBulkText.trim()}
+                        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+                      >
+                        {assetsSaving ? "Registering..." : "Register assets"}
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              </div>
+            )}
           </>
         ) : (
           <EmptyState title="Project not found" description="The project could not be loaded." />
@@ -405,7 +653,7 @@ export default function ProjectManagementPage() {
     id: item.id,
     number: item.project_number,
     name: (
-      <Link to={`/projects/${item.id}`} className="font-medium text-primary hover:underline">
+      <Link to={`/app/projects/${item.id}`} className="font-medium text-primary hover:underline">
         {item.name}
       </Link>
     ),

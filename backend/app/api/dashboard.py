@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security import require_role
 from app.models.customer import Customer
+from app.models.equipment_asset import EquipmentAsset
 from app.models.inventory import Material, StockBalance
 from app.models.lead import Lead
 from app.models.project import Milestone, Project, ProjectTask
@@ -58,6 +59,62 @@ async def grouped_status_counts(
     )
     rows = (await db.execute(query)).all()
     return {str(status): int(count) for status, count in rows}
+
+
+async def get_warranty_alerts(
+    db: AsyncSession,
+    tenant_id: UUID,
+) -> dict[str, Any]:
+    today = date.today()
+    alert_end = today + timedelta(days=30)
+
+    query = (
+        select(
+            EquipmentAsset.id,
+            EquipmentAsset.project_id,
+            Project.name.label("project_name"),
+            EquipmentAsset.serial_number,
+            EquipmentAsset.warranty_end_date,
+        )
+        .join(
+            Project,
+            (Project.id == EquipmentAsset.project_id)
+            & (Project.tenant_id == EquipmentAsset.tenant_id),
+        )
+        .where(
+            EquipmentAsset.tenant_id == tenant_id,
+            EquipmentAsset.warranty_end_date.is_not(None),
+            EquipmentAsset.warranty_end_date <= alert_end,
+        )
+        .order_by(EquipmentAsset.warranty_end_date.asc())
+    )
+
+    rows = (await db.execute(query)).all()
+    alerts = [
+        {
+            "id": str(row.id),
+            "project_id": str(row.project_id),
+            "project_name": row.project_name,
+            "serial_number": row.serial_number,
+            "warranty_end_date": row.warranty_end_date.isoformat(),
+            "status": (
+                "expired"
+                if row.warranty_end_date < today
+                else "expiring"
+            ),
+        }
+        for row in rows
+    ]
+
+    return {
+        "expired_count": sum(
+            alert["status"] == "expired" for alert in alerts
+        ),
+        "expiring_count": sum(
+            alert["status"] == "expiring" for alert in alerts
+        ),
+        "alerts": alerts,
+    }
 
 
 async def build_sales_dashboard(
@@ -268,6 +325,10 @@ async def get_dashboard(
             ],
             "task_statuses": task_statuses,
         }
+
+    dashboard["warranty_alerts"] = await get_warranty_alerts(
+        db, tenant_id
+    )
 
     return {
         "role": role,

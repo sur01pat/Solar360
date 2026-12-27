@@ -96,8 +96,13 @@ export function AppShell() {
 
 
   async function handleLogout() {
-    await logout()
-    navigate("/", { replace: true })
+    try {
+      await logout()
+    } catch {
+      // AuthContext clears local application state in its finally block.
+    } finally {
+      navigate("/", { replace: true })
+    }
   }
 
   if (loading) {

@@ -9,9 +9,25 @@ interface DashboardMetric {
   value: string | number
 }
 
+interface WarrantyAlert {
+  id: string
+  project_id: string
+  project_name: string
+  serial_number: string
+  warranty_end_date: string
+  status: "expired" | "expiring"
+}
+
+interface WarrantyAlerts {
+  expired_count: number
+  expiring_count: number
+  alerts: WarrantyAlert[]
+}
+
 interface DashboardResponse {
   role: string
   metrics: DashboardMetric[]
+  warranty_alerts: WarrantyAlerts
   lead_statuses?: Record<string, number>
   proposal_statuses?: Record<string, number>
   project_statuses?: Record<string, number>
@@ -145,6 +161,65 @@ export default function DashboardPage() {
             </article>
           ))}
         </div>
+      </section>
+
+      <section aria-labelledby="warranty-alerts-heading" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="warranty-alerts-heading" className="text-base font-semibold">
+            Equipment Warranty Alerts
+          </h2>
+          <div className="flex gap-3 text-sm">
+            <span className="text-destructive">
+              {dashboard.warranty_alerts.expired_count} expired
+            </span>
+            <span className="text-amber-600">
+              {dashboard.warranty_alerts.expiring_count} expiring soon
+            </span>
+          </div>
+        </div>
+
+        {dashboard.warranty_alerts.alerts.length === 0 ? (
+          <div className="rounded-lg border border-green-600/30 bg-green-600/5 p-4 text-sm text-green-700">
+            No expired or upcoming warranty expirations.
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/50">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Serial Number</th>
+                  <th className="px-4 py-3 font-medium">Project</th>
+                  <th className="px-4 py-3 font-medium">Warranty End</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dashboard.warranty_alerts.alerts.map((alert) => (
+                  <tr key={alert.id} className="border-t">
+                    <td className="px-4 py-3 font-medium">
+                      {alert.serial_number}
+                    </td>
+                    <td className="px-4 py-3">{alert.project_name}</td>
+                    <td className="px-4 py-3 tabular-nums">
+                      {alert.warranty_end_date}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={
+                          alert.status === "expired"
+                            ? "font-medium text-destructive"
+                            : "font-medium text-amber-600"
+                        }
+                      >
+                        {alert.status === "expired" ? "Expired" : "Expiring soon"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {sections.map((section) => (

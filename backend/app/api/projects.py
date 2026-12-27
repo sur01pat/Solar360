@@ -9,6 +9,11 @@ from app.core.security import require_role
 from app.models.tenant import Tenant
 from sqlalchemy import select
 from app.modules.projects import project_service
+from app.modules.projects import equipment_asset_service
+from app.schemas.equipment_asset import (
+    EquipmentAssetBulkCreate,
+    EquipmentAssetResponse,
+)
 from app.schemas.project import (
     MilestoneResponse,
     MilestoneUpdate,
@@ -191,4 +196,41 @@ async def update_task(
         tenant_id,
         actor,
         payload.model_dump(exclude_unset=True),
+    )
+
+
+@router.get(
+    "/{project_id}/assets",
+    response_model=list[EquipmentAssetResponse],
+)
+async def list_project_assets(
+    project_id: UUID,
+    current_user: dict[str, Any] = view_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    return await equipment_asset_service.list_project_assets(
+        db, project_id, tenant_id
+    )
+
+
+@router.post(
+    "/{project_id}/assets/bulk",
+    response_model=list[EquipmentAssetResponse],
+    status_code=201,
+)
+async def bulk_register_project_assets(
+    project_id: UUID,
+    payload: EquipmentAssetBulkCreate,
+    current_user: dict[str, Any] = manage_dependency,
+    db: AsyncSession = db_dependency,
+):
+    tenant_id = UUID(current_user["tenant_id"])
+    actor = await project_service.get_actor(db, current_user, tenant_id)
+    return await equipment_asset_service.bulk_register_assets(
+        db,
+        project_id,
+        tenant_id,
+        actor,
+        payload.model_dump(),
     )

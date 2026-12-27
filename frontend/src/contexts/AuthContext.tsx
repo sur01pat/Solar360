@@ -39,10 +39,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
       return
     }
 
+    const idToken = session.tokens.idToken.toString()
+
     const response = await api.get<{
       user: AuthUser
       tenant: Tenant
-    }>("/api/auth/me")
+    }>("/api/auth/me", {
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    })
 
     setUser(response.data.user)
     setTenant(response.data.tenant)
@@ -71,10 +77,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [refreshProfile])
 
   const logout = useCallback(async () => {
-    await cognitoSignOut()
-    setUser(null)
-    setTenant(null)
-    setError(null)
+    try {
+      await cognitoSignOut()
+    } finally {
+      // Always clear application state, even if Cognito sign-out reports an error.
+      setUser(null)
+      setTenant(null)
+      setError(null)
+    }
   }, [setTenant])
 
   useEffect(() => {

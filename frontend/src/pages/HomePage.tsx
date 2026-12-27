@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
+import { useAuth } from "@/contexts/useAuth"
 
 const capabilities = [
   ["01", "Lead management", "Capture and manage enquiries through your sales pipeline."],
@@ -12,6 +13,19 @@ const capabilities = [
 ]
 
 export default function HomePage() {
+  const { user, loading, logout } = useAuth()
+  const navigate = useNavigate()
+
+  async function handleLogout() {
+    try {
+      await logout()
+    } catch {
+      // Application state is cleared by AuthContext even on an error.
+    } finally {
+      navigate("/", { replace: true })
+    }
+  }
+
   return (
     <main className="min-h-screen bg-white text-black">
       <header className="border-b border-neutral-200">
@@ -27,15 +41,34 @@ export default function HomePage() {
             <a href="#how-it-works" className="hidden text-neutral-600 hover:text-black sm:inline">
               How it works
             </a>
-            <Link to="/login" className="text-neutral-700 hover:text-black">
-              Sign in
-            </Link>
-            <Link
-              to="/register"
-              className="border border-black px-4 py-2 font-medium hover:bg-black hover:text-white"
-            >
-              Start free demo
-            </Link>
+            {loading ? (
+              <span className="text-neutral-500">Checking session...</span>
+            ) : user ? (
+              <>
+                <Link to="/app" className="text-neutral-700 hover:text-black">
+                  Open workspace
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="border border-black px-4 py-2 font-medium hover:bg-black hover:text-white"
+                >
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="text-neutral-700 hover:text-black">
+                  Sign in
+                </Link>
+                <Link
+                  to="/register"
+                  className="border border-black px-4 py-2 font-medium hover:bg-black hover:text-white"
+                >
+                  Start free demo
+                </Link>
+              </>
+            )}
           </nav>
         </div>
       </header>
@@ -57,12 +90,23 @@ export default function HomePage() {
           </p>
 
           <div className="mt-9 flex flex-wrap items-center gap-4">
-            <Link
-              to="/register"
-              className="border border-black bg-black px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800"
-            >
-              Start your 14-day free demo
-            </Link>
+            {user ? (
+              <Link
+                to="/app"
+                className="border border-black bg-black px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800"
+              >
+                Open workspace
+              </Link>
+            ) : loading ? (
+              <span className="text-sm text-neutral-500">Checking session...</span>
+            ) : (
+              <Link
+                to="/register"
+                className="border border-black bg-black px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800"
+              >
+                Start your 14-day free demo
+              </Link>
+            )}
             <a
               href="#capabilities"
               className="border border-neutral-300 px-6 py-3 text-sm font-medium hover:border-black"
@@ -153,20 +197,39 @@ export default function HomePage() {
               Create your own workspace and experience the platform.
             </p>
           </div>
-          <Link
-            to="/register"
-            className="inline-flex w-fit border border-black bg-black px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800"
-          >
-            Request your free demo
-          </Link>
+          {user ? (
+            <Link
+              to="/app"
+              className="inline-flex w-fit border border-black bg-black px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800"
+            >
+              Open workspace
+            </Link>
+          ) : loading ? (
+            <span className="text-sm text-neutral-500">Checking session...</span>
+          ) : (
+            <Link
+              to="/register"
+              className="inline-flex w-fit border border-black bg-black px-6 py-3 text-sm font-medium text-white hover:bg-neutral-800"
+            >
+              Request your free demo
+            </Link>
+          )}
         </div>
       </section>
 
       <footer className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 text-sm text-neutral-500 sm:flex-row sm:items-center sm:justify-between">
         <span className="font-semibold text-black">Solar360</span>
         <div className="flex flex-wrap gap-5">
-          <Link to="/login" className="hover:text-black">Sign in</Link>
-          <Link to="/register" className="hover:text-black">Request demo</Link>
+          {user ? (
+            <Link to="/app" className="hover:text-black">Open workspace</Link>
+          ) : loading ? (
+            <span>Checking session...</span>
+          ) : (
+            <>
+              <Link to="/login" className="hover:text-black">Sign in</Link>
+              <Link to="/register" className="hover:text-black">Request demo</Link>
+            </>
+          )}
           <span>Privacy · Terms</span>
         </div>
         <span>Solar EPC Management Platform</span>

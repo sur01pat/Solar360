@@ -1,5 +1,6 @@
 from app.models.base import Base, TenantScopedModel
 from app.models.customer import Customer
+from app.models.equipment_asset import EquipmentAsset
 from app.models.design import DesignRecord, DesignAttachment, DesignBomItem
 from app.models.lead import Lead, LeadActivity, LeadReferenceCounter
 from app.models.inventory import (
@@ -25,6 +26,7 @@ __all__ = [
     "DesignRecord",
     "Base",
     "Customer",
+    "EquipmentAsset",
     "Lead",
     "LeadActivity",
     "LeadReferenceCounter",

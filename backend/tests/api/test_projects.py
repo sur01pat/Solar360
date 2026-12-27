@@ -13,6 +13,7 @@ from app.core.config import settings
 from app.core.security import get_current_user
 from app.main import app
 from app.models.customer import Customer
+from app.models.equipment_asset import EquipmentAsset
 from app.models.project import Milestone, Project, ProjectTask
 from app.models.tenant import Tenant
 from app.models.user import User
@@ -124,6 +125,11 @@ def project_context(project_database_sessions):
             await session.execute(
                 delete(Milestone).where(
                     Milestone.tenant_id.in_(tenant_ids)
+                )
+            )
+            await session.execute(
+                delete(EquipmentAsset).where(
+                    EquipmentAsset.tenant_id.in_(tenant_ids)
                 )
             )
             await session.execute(
@@ -295,3 +301,74 @@ def test_project_search_returns_only_matching_tenant_projects(
     assert len(results) == 1
     assert results[0]["project_number"] == "PRJ-SEARCH-001"
     assert results[0]["name"] == "Solar Search Alpha"
+
+
+def test_bulk_register_equipment_assets(
+    project_client, project_context
+):
+    project = create_project(
+        project_client,
+        project_context,
+        "PRJ-ASSET-001",
+        "Equipment Asset Test",
+    )
+
+    response = project_client.post(
+        f"/api/v1/projects/{project['id']}/assets/bulk",
+        json={
+            "assets": [
+                {
+                    "serial_number": "SOLAR-ASSET-001",
+                    "installation_date": "2026-12-01",
+                    "warranty_start_date": "2026-12-01",
+                    "warranty_end_date": "2031-11-30",
+                    "notes": "Test equipment",
+                },
+                {
+                    "serial_number": "SOLAR-ASSET-002",
+                    "installation_date": "2026-12-02",
+                },
+            ]
+        },
+    )
+
+    assert response.status_code == 201, response.text
+    assets = response.json()
+    assert len(assets) == 2
+    assert assets[0]["serial_number"] == "SOLAR-ASSET-001"
+    assert assets[0]["warranty_end_date"] == "2031-11-30"
+    assert assets[1]["serial_number"] == "SOLAR-ASSET-002"
+
+
+def test_duplicate_equipment_serial_returns_422_with_conflicting_project(
+    project_client, project_context
+):
+    first_project = create_project(
+        project_client,
+        project_context,
+        "PRJ-ASSET-002",
+        "Original Asset Project",
+    )
+    second_project = create_project(
+        project_client,
+        project_context,
+        "PRJ-ASSET-003",
+        "Conflicting Asset Project",
+    )
+
+    first_response = project_client.post(
+        f"/api/v1/projects/{first_project['id']}/assets/bulk",
+        json={"assets": [{"serial_number": "SOLAR-DUPLICATE-001"}]},
+    )
+    assert first_response.status_code == 201, first_response.text
+
+    duplicate_response = project_client.post(
+        f"/api/v1/projects/{second_project['id']}/assets/bulk",
+        json={"assets": [{"serial_number": "SOLAR-DUPLICATE-001"}]},
+    )
+
+    assert duplicate_response.status_code == 422, duplicate_response.text
+    detail = duplicate_response.json()["detail"]
+    assert detail["serial_number"] == "SOLAR-DUPLICATE-001"
+    assert detail["conflicting_project_id"] == first_project["id"]
+    assert detail["conflicting_project"] == "Original Asset Project"

@@ -39,12 +39,19 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
 )
 
+allowed_origins = [
+    "https://solar360-dev.iblm.in",
+    "https://solar360.iblm.in",
+]
+
+if os.getenv("ENVIRONMENT") == "staging":
+    staging_origin = os.getenv("FRONTEND_BASE_URL", "").rstrip("/")
+    if staging_origin:
+        allowed_origins.append(staging_origin)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://solar360-dev.iblm.in",
-        "https://solar360.iblm.in",
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "X-Request-ID"],

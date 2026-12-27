@@ -1,4 +1,5 @@
 import asyncio
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -14,6 +15,7 @@ from app.core.config import settings
 from app.core.security import get_current_user
 from app.main import app
 from app.models.customer import Customer
+from app.models.equipment_asset import EquipmentAsset
 from app.models.inventory import Material, StockBalance, Warehouse
 from app.models.lead import Lead
 from app.models.project import Milestone, Project, ProjectTask
@@ -323,7 +325,38 @@ def dashboard_context(dashboard_database_sessions):
                 ),
             ])
 
+            today = date.today()
             session.add_all([
+                EquipmentAsset(
+                    tenant_id=tenant_id,
+                    project_id=manager_project.id,
+                    serial_number=f"WARRANTY-EXPIRED-{tenant_id.hex[:8]}",
+                    warranty_end_date=today - timedelta(days=1),
+                ),
+                EquipmentAsset(
+                    tenant_id=tenant_id,
+                    project_id=manager_project.id,
+                    serial_number=f"WARRANTY-SOON-{tenant_id.hex[:8]}",
+                    warranty_end_date=today + timedelta(days=10),
+                ),
+                EquipmentAsset(
+                    tenant_id=tenant_id,
+                    project_id=other_manager_project.id,
+                    serial_number=f"WARRANTY-LATER-{tenant_id.hex[:8]}",
+                    warranty_end_date=today + timedelta(days=60),
+                ),
+                EquipmentAsset(
+                    tenant_id=tenant_id,
+                    project_id=manager_project.id,
+                    serial_number=f"WARRANTY-BOUNDARY-{tenant_id.hex[:8]}",
+                    warranty_end_date=today + timedelta(days=30),
+                ),
+                EquipmentAsset(
+                    tenant_id=other_tenant_id,
+                    project_id=manager_project.id,
+                    serial_number=f"WARRANTY-OTHER-TENANT-{other_tenant_id.hex[:8]}",
+                    warranty_end_date=today + timedelta(days=5),
+                ),
             ])
             await session.commit()
 
@@ -375,6 +408,11 @@ def dashboard_context(dashboard_database_sessions):
             )
             await session.execute(
                 delete(Warehouse).where(Warehouse.tenant_id.in_(tenant_ids))
+            )
+            await session.execute(
+                delete(EquipmentAsset).where(
+                    EquipmentAsset.tenant_id.in_(tenant_ids)
+                )
             )
             await session.execute(
                 delete(Project).where(Project.tenant_id.in_(tenant_ids))
@@ -443,6 +481,19 @@ def test_tenant_admin_dashboard_returns_overview(
     assert metrics["proposals"] == 0
     assert metrics["surveys"] == 2
     assert metrics["active_materials"] == 1
+
+    warranty = result["warranty_alerts"]
+    assert warranty["expired_count"] == 1
+    assert warranty["expiring_count"] == 2
+    assert len(warranty["alerts"]) == 3
+    assert {item["status"] for item in warranty["alerts"]} == {
+        "expired",
+        "expiring",
+    }
+    serials = {item["serial_number"] for item in warranty["alerts"]}
+    assert any("WARRANTY-BOUNDARY" in serial for serial in serials)
+    assert all("WARRANTY-LATER" not in serial for serial in serials)
+    assert all("WARRANTY-OTHER-TENANT" not in serial for serial in serials)
 
 
 @pytest.fixture
